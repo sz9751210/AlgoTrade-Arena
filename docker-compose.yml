@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_DB: ${POSTGRES_DB:-algotrade_arena}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT:-5432}:5432"
+
+  backend:
+    build: ./backend
+    restart: always
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-user}:${POSTGRES_PASSWORD:-password}@db:5432/${POSTGRES_DB:-algotrade_arena}
+    ports:
+      - "${BACKEND_PORT:-8001}:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    # Mount nginx config from root if needed, but we copied it in Dockerfile.
+    # We need to make sure nginx.conf exists in frontend dir or we change context.
+    # Implementation detail: I will move nginx.conf to frontend/ or adjust build context.
+    # Let's adjust build context to copying nginx.conf in deploy step or just putting it in frontend folder.
+    # For now, let's assume I move nginx.conf to frontend folder in the next step.
+
+volumes:
+  postgres_data:
